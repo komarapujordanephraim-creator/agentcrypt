@@ -1,0 +1,6 @@
+- id: agentcrypt
+  name: AgentCrypt (AI-agent and MCP config security)
+  entry: agentcrypt scan
+  language: python
+  pass_filenames: false
+  always_run: true

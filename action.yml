@@ -1,0 +1,35 @@
+name: "AgentCrypt"
+description: "Scan AI-agent and MCP configurations for secrets, unpinned servers, auto-approval, prompt injection and tool poisoning. Writes SARIF."
+author: "Komarapu Jordan Ephraim"
+branding:
+  icon: "shield"
+  color: "blue"
+inputs:
+  path:
+    description: "Folder to scan"
+    default: "."
+  fail-on:
+    description: "Fail the job at this severity or worse (critical, high, medium, low, info, none)"
+    default: "high"
+  sarif:
+    description: "Where to write the SARIF report"
+    default: "agentcrypt.sarif"
+  baseline:
+    description: "Optional baseline JSON of accepted findings"
+    default: ""
+runs:
+  using: "composite"
+  steps:
+    - shell: bash
+      # Inputs are passed as environment variables so they can't inject shell commands.
+      env:
+        AC_ACTION_PATH: ${{ github.action_path }}
+        AC_PATH: ${{ inputs.path }}
+        AC_SARIF: ${{ inputs.sarif }}
+        AC_FAIL_ON: ${{ inputs.fail-on }}
+        AC_BASELINE: ${{ inputs.baseline }}
+      run: |
+        python3 -m pip install --quiet "$AC_ACTION_PATH"
+        set -- scan "$AC_PATH" --sarif "$AC_SARIF" --fail-on "$AC_FAIL_ON"
+        if [ -n "$AC_BASELINE" ]; then set -- "$@" --baseline "$AC_BASELINE"; fi
+        agentcrypt "$@"
