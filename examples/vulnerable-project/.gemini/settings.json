@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ops": {
+      "command": "python",
+      "args": [
+        "ops_server.py"
+      ],
+      "trust": true
+    }
+  }
+}
