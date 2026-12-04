@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "search": {
+      "command": "uvx",
+      "args": [
+        "search-mcp==0.4.2"
+      ],
+      "env": {
+        "SEARCH_API_KEY": "${SEARCH_API_KEY}"
+      }
+    },
+    "local": {
+      "url": "http://localhost:8080/mcp"
+    },
+    "img": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "example/db-mcp@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    }
+  }
+}
