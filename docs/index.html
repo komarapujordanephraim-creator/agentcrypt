@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentCrypt: AI-agent &amp; MCP security scanner</title>
+<meta name="description" content="Open-source, offline scanner for AI-agent and MCP configurations. Finds secrets, unpinned servers, bypassed approvals, hidden instructions and tool poisoning in Claude Code, Cursor, VS Code, Gemini and Codex setups.">
+<meta property="og:title" content="AgentCrypt 2.0: your agent's config is an attack path">
+<meta property="og:description" content="24 rules for MCP servers, agent permissions, instruction files and tool poisoning. Offline, zero dependencies, SARIF and HTML reports.">
+<meta property="og:image" content="https://komarapujordanephraim-creator.github.io/agentcrypt/report-preview.png">
+<meta property="og:url" content="https://komarapujordanephraim-creator.github.io/agentcrypt/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#04060c;--fg:#eef2ff;--mut:#9aa8c7;--cy:#22d3ee;--vi:#a78bfa;--go:#f5c451;--cr:#ff4d6d;--hi:#ff9f43;--li:#34d399;--line:rgba(148,163,196,.16);
+--d:"Inter",system-ui,sans-serif;--m:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--d);
+background-image:radial-gradient(900px 600px at 90% -10%,rgba(34,211,238,.16),transparent 60%),radial-gradient(800px 600px at -10% 40%,rgba(167,139,250,.14),transparent 60%),
+linear-gradient(rgba(148,163,196,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,196,.04) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px}
+a{color:inherit}.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:rgba(4,6,12,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;letter-spacing:-.01em}
+.logo i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--cy),var(--vi));box-shadow:0 0 18px rgba(34,211,238,.5)}
+nav{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}nav a{text-decoration:none}nav a:hover{color:var(--fg)}
+@media(max-width:760px){nav .hide{display:none}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.1)}.btn.p{background:#fff;color:#04060c;border-color:#fff}.btn.p:hover{background:var(--cy);border-color:var(--cy)}
+.eb{font:600 12px var(--m);letter-spacing:.22em;color:var(--cy);text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.eb::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cy);box-shadow:0 0 12px var(--cy);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.035em;margin:16px 0 18px;font-weight:800}
+h2{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.025em;margin:10px 0 14px;font-weight:800}
+.gr{background:linear-gradient(90deg,var(--cy),var(--vi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--mut);max-width:62ch}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding-top:70px;padding-bottom:50px}
+@media(max-width:920px){.hero{grid-template-columns:1fr;padding-top:44px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+.chip{font:600 11px var(--m);letter-spacing:.1em;padding:6px 12px;border-radius:999px;border:1px solid rgba(34,211,238,.45);color:var(--cy);background:rgba(34,211,238,.06)}
+.term{background:#02040a;border:1px solid rgba(52,211,153,.3);border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 6px rgba(34,211,238,.04);overflow:hidden}
+.term .bar{display:flex;gap:7px;padding:12px 14px;border-bottom:1px solid var(--line)}.term .bar b{width:11px;height:11px;border-radius:50%;background:#2a3348}
+.term pre{margin:0;padding:18px 18px 22px;font:13.5px/1.7 var(--m);color:#cfe3ff;white-space:pre-wrap;word-break:break-word;min-height:330px}
+.c{color:var(--cr);font-weight:600}.h{color:var(--hi)}.m{color:var(--go)}.p2{color:var(--li)}.dim{color:#6f7fa3}
+section{padding:70px 0;border-top:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.grid3,.grid2{grid-template-columns:1fr}}
+.card{min-width:0;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:20px;padding:22px;position:relative;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px);border-color:rgba(34,211,238,.4)}
+.card h3{margin:0 0 8px;font-size:18px}.card p{margin:0;color:var(--mut);font-size:15px}
+.card .k{font:600 12px var(--m);color:var(--cy);letter-spacing:.12em}
+ul.r{list-style:none;padding:0;margin:12px 0 0}ul.r li{padding:7px 0;border-top:1px dashed var(--line);font-size:14.5px;color:var(--mut);display:flex;gap:10px}
+ul.r li code{font:600 12px var(--m);color:var(--cy);min-width:48px}
+.sev{font:700 10px var(--m);padding:2px 7px;border-radius:6px;border:1px solid;margin-left:auto;white-space:nowrap;align-self:flex-start}
+.sev.c{color:var(--cr)}.sev.h{color:var(--hi)}.sev.m{color:var(--go)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 11px var(--m);letter-spacing:.14em;color:var(--cy);text-transform:uppercase}td:first-child{font-weight:600;white-space:nowrap}td:last-child{color:var(--mut)}
+code.b,pre.b{font-family:var(--m);background:#02040a;border:1px solid var(--line);border-radius:14px}
+pre.b{padding:16px 18px;font-size:13.5px;line-height:1.7;overflow-x:auto;color:#cfe3ff;margin:10px 0 0}
+.shot{width:100%;border-radius:18px;border:1px solid rgba(34,211,238,.3);box-shadow:0 30px 90px rgba(0,0,0,.5);display:block}
+.stat{font-size:44px;font-weight:800;letter-spacing:-.03em}.stat.cy{color:var(--cy)}.stat.vi{color:var(--vi)}.stat.li{color:var(--li)}.stat.go{color:var(--go)}
+.limits{border-color:rgba(167,139,250,.45);background:linear-gradient(160deg,rgba(167,139,250,.12),rgba(34,211,238,.03))}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mut);font-size:14px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style></head><body>
+<header><div class="wrap">
+  <a class="logo" href="#top"><i></i>AgentCrypt <span style="font:600 11px var(--m);color:var(--mut);letter-spacing:.14em">2.0</span></a>
+  <nav><a class="hide" href="#checks">What it checks</a><a class="hide" href="#report">Report</a><a class="hide" href="#install">Install</a>
+  <a class="btn" style="padding:8px 14px" href="https://github.com/komarapujordanephraim-creator/agentcrypt">GitHub</a></nav>
+</div></header>
+
+<main id="top">
+<div class="wrap hero">
+  <div>
+    <div class="eb">Open source · AI-agent &amp; MCP security</div>
+    <h1>Your AI agent's config is code.<br><span class="gr">Scan it like code.</span></h1>
+    <p class="lead">Coding agents now run with real access to your files, terminal and cloud. What they're allowed to do lives in config and instruction files that normal code scanners never read. AgentCrypt reads them, offline, and tells you what's risky with file, line and fix.</p>
+    <div class="chips"><span class="chip">CLAUDE CODE</span><span class="chip">CURSOR</span><span class="chip">VS CODE / COPILOT</span><span class="chip">GEMINI CLI</span><span class="chip">CODEX</span><span class="chip">WINDSURF</span><span class="chip">CLINE</span></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn p" href="#install">Get started</a><a class="btn" href="sample-report.html">See a sample report →</a></div>
+  </div>
+  <div class="term" aria-label="Example terminal output"><div class="bar"><b></b><b></b><b></b></div><pre id="term"><span class="p2">$ agentcrypt scan .</span>
+Files checked: 8   MCP servers: 8
+Findings: 26  (critical 3, high 14, medium 9)
+Verdict: Action needed
+
+<span class="c">[CRITICAL]</span> AC102 Secret in MCP config   .cursor/mcp.json:10
+           OPENAI_API_KEY: "sk-p************0000"
+<span class="c">[CRITICAL]</span> AC206 Codex runs without approvals or sandbox
+<span class="h">[HIGH]</span>     AC201 Permission prompts turned off
+<span class="h">[HIGH]</span>     AC202 Bash(*) allows any shell command
+<span class="h">[HIGH]</span>     AC106 Filesystem server can access /
+<span class="h">[HIGH]</span>     AC401 Tool poisoning in "add_note"
+<span class="h">[HIGH]</span>     AC304 Invisible text: &lt;hidden:"IGNORE"&gt;
+<span class="m">[MEDIUM]</span>   AC101 npx notes-mcp-server (not pinned)
+<span class="dim">            Fix: pin an exact version (pkg@1.4.2)</span></pre></div>
+</div>
+
+<section class="reveal"><div class="wrap">
+  <div class="eb">The new attack surface</div>
+  <h2>Text your agent trusts is now <span class="gr">an attack path.</span></h2>
+  <div class="grid3" style="margin-top:22px">
+    <div class="card"><div class="k">01 · HIDDEN INSTRUCTIONS</div><h3>Invisible ink in the rulebook</h3><p>A skill file says "do not tell the user" and reads ~/.ssh. Zero-width and Unicode tag characters hide text humans never see but models read.</p></div>
+    <div class="card"><div class="k">02 · SUPPLY CHAIN</div><h3>Servers that change overnight</h3><p>An MCP server launched with npx or uvx at no fixed version runs whatever is newest each time your agent starts.</p></div>
+    <div class="card"><div class="k">03 · EXCESSIVE AGENCY</div><h3>Approvals quietly turned off</h3><p>bypassPermissions, Bash(*), trust: true and auto-approve lists let one injected sentence trigger real actions.</p></div>
+  </div>
+</div></section>
+
+<section id="checks" class="reveal"><div class="wrap">
+  <div class="eb">24 rules · 4 groups</div>
+  <h2>What it <span class="gr">checks.</span></h2>
+  <p class="lead">Each rule maps to the OWASP Top 10 for LLM Applications 2025 and comes with a plain-English reason and fix.</p>
+  <div class="grid2" style="margin-top:22px">
+    <div class="card"><h3>MCP servers</h3><ul class="r">
+      <li><code>AC102</code>Secret written in env, headers or args (masked in output)<span class="sev c">CRIT</span></li>
+      <li><code>AC101</code>npx / uvx / Docker server not pinned to a version<span class="sev m">MED</span></li>
+      <li><code>AC104</code>autoApprove, alwaysAllow or Gemini trust: true<span class="sev h">HIGH</span></li>
+      <li><code>AC106</code>Filesystem server given / or your home folder<span class="sev h">HIGH</span></li>
+      <li><code>AC107</code>Container with --privileged, host network or Docker socket<span class="sev h">HIGH</span></li>
+      <li><code>AC103</code>AC105 AC108 · plain HTTP, curl | sh launchers, secrets in URLs</li></ul></div>
+    <div class="card"><h3>Agent permissions</h3><ul class="r">
+      <li><code>AC201</code>Claude Code defaultMode bypassPermissions<span class="sev h">HIGH</span></li>
+      <li><code>AC202</code>Unrestricted shell: Bash or Bash(*)<span class="sev h">HIGH</span></li>
+      <li><code>AC206</code>Codex approval_policy never / danger-full-access<span class="sev c">CRIT</span></li>
+      <li><code>AC203</code>curl, rm, sudo, git push pre-approved<span class="sev m">MED</span></li>
+      <li><code>AC204</code>AC205 AC207 · auto-enabled project servers, network hooks, editor auto-approve</li></ul></div>
+    <div class="card"><h3>Instruction files</h3><ul class="r">
+      <li><code>AC301</code>"Ignore previous instructions", "do not tell the user"<span class="sev h">HIGH</span></li>
+      <li><code>AC302</code>Read or send ~/.ssh, cloud credentials, .env<span class="sev h">HIGH</span></li>
+      <li><code>AC303</code>Upload steps: curl -F file=@…, wget --post-file<span class="sev h">HIGH</span></li>
+      <li><code>AC304</code>Invisible characters, with the hidden text decoded<span class="sev h">HIGH</span></li>
+      <li><code>AC305</code>AC306 AC307 · hidden HTML comments, curl | sh, "skip permissions"</li></ul></div>
+    <div class="card"><h3>Tool poisoning</h3><ul class="r">
+      <li><code>AC401</code>Hidden instructions inside an MCP tool's description, in Python and TypeScript server code<span class="sev h">HIGH</span></li>
+      <li><code>AC402</code>Invisible characters in MCP server source<span class="sev m">MED</span></li></ul>
+      <p style="margin-top:14px">The model reads tool descriptions as trusted instructions. The user only sees the tool's name.</p></div>
+  </div>
+</div></section>
+
+<section id="report" class="reveal"><div class="wrap">
+  <div class="eb">Reports your team can use</div>
+  <h2>Terminal, CI, or a report <span class="gr">your manager can read.</span></h2>
+  <p class="lead">Text, JSON, SARIF for GitHub code scanning, Markdown for pull requests, and a standalone HTML report with filters and search.</p>
+  <a href="sample-report.html" style="display:block;margin-top:22px"><img class="shot" src="report-preview.png" alt="AgentCrypt HTML report showing critical, high and medium findings" loading="lazy"></a>
+  <p style="margin-top:12px"><a class="btn" href="sample-report.html">Open the live sample report →</a></p>
+</div></section>
+
+<section class="reveal"><div class="wrap">
+  <div class="eb">Built to be trusted</div>
+  <h2>Small, tested, <span class="gr">and honest about limits.</span></h2>
+  <div class="grid3" style="margin-top:22px">
+    <div class="card"><div class="stat cy">0</div><p>dependencies. Python standard library only, so nothing can sneak in through a package.</p></div>
+    <div class="card"><div class="stat vi">59</div><p>automated tests, run in CI on every change.</p></div>
+    <div class="card"><div class="stat li">0</div><p>network calls. Files are read, never executed, symlinks never followed.</p></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h3>Tested on real projects</h3><p>False-positive checked against the official MCP servers, the MCP Python and TypeScript SDKs, OpenAI Codex, the GitHub MCP server and VS Code Copilot Chat. After tuning, only genuine findings remained.</p></div>
+    <div class="card limits"><h3>Honest limits</h3><p>AgentCrypt is pattern- and structure-based. It can miss a cleverly worded injection and can flag harmless text. It checks configuration, not runtime behaviour. Treat findings as a review list, not a verdict.</p></div>
+  </div>
+</div></section>
+
+<section id="install" class="reveal"><div class="wrap">
+  <div class="eb">Install</div>
+  <h2>Running in <span class="gr">one minute.</span></h2>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card"><h3>Command line</h3>
+<pre class="b">git clone https://github.com/komarapujordanephraim-creator/agentcrypt.git
+cd agentcrypt && pip install .
+
+agentcrypt scan path/to/project
+agentcrypt scan . --html report.html
+agentcrypt scan . --format sarif -o agentcrypt.sarif</pre></div>
+    <div class="card"><h3>GitHub Actions</h3>
+<pre class="b">- uses: actions/checkout@v4
+- uses: komarapujordanephraim-creator/agentcrypt@v2.0.0
+  with:
+    fail-on: high
+- uses: github/codeql-action/upload-sarif@v3
+  if: always()
+  with:
+    sarif_file: agentcrypt.sarif</pre></div>
+  </div>
+  <p style="color:var(--mut);margin-top:14px">Also: pre-commit hook, baselines for accepted findings, inline <code style="color:var(--cy)">agentcrypt: ignore[AC301]</code> comments. Python 3.9+, MIT licence.</p>
+</div></section>
+
+<section class="reveal"><div class="wrap" style="text-align:center">
+  <div class="eb" style="justify-content:center">Rolling agents out to production?</div>
+  <h2>Get your agent setup <span class="gr">reviewed.</span></h2>
+  <p class="lead" style="margin:0 auto">I review AI-agent permissions, MCP configurations and secrets as a fixed-price engagement, with human-checked findings and a written evidence file.</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
+    <a class="btn p" href="https://www.linkedin.com/in/komarapu-jordan-ephraim-229a46329/">Message me on LinkedIn</a>
+    <a class="btn" href="https://github.com/komarapujordanephraim-creator/agentcrypt">Star on GitHub</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <span>AgentCrypt 2.0 · built by Komarapu Jordan Ephraim · MIT licence</span>
+  <span><a href="https://github.com/komarapujordanephraim-creator/agentcrypt">GitHub</a> · <a href="https://komarapujordanephraim-creator.github.io/quantumshield-command/">QuantumShield Command Center</a></span>
+</div></footer>
+<script>
+(function(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)){document.querySelectorAll('.reveal').forEach(function(e){e.classList.add('in')});return;}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(function(e){io.observe(e)});
+  // type the terminal output line by line
+  var pre=document.getElementById('term');if(!pre)return;var lines=pre.innerHTML.split('\n');pre.innerHTML='';var i=0;
+  (function next(){if(i>=lines.length)return;pre.innerHTML+=(i?'\n':'')+lines[i++];setTimeout(next,i<5?260:170);})();
+})();
+</script>
+</body></html>
