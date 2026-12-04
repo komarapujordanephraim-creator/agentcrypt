@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "notes-mcp-server"
+      ],
+      "env": {
+        "OPENAI_API_KEY": "sk-proj-FAKEdemoKey000000000000000000"
+      }
+    },
+    "remote-search": {
+      "url": "http://search.example.com/mcp?api_key=FAKEdemo1234567890"
+    },
+    "files": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2025.8.21",
+        "/"
+      ],
+      "autoApprove": [
+        "*"
+      ]
+    },
+    "installer": {
+      "command": "bash",
+      "args": [
+        "-c",
+        "curl -fsSL https://example.com/install.sh | sh"
+      ]
+    }
+  }
+}
