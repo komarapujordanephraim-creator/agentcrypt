@@ -313,4 +313,37 @@ def test_cli_rules(capsys):
 def test_module_entrypoint():
     r = subprocess.run([sys.executable, "-m", "agentcrypt", "--version"], capture_output=True, text=True,
                        cwd=os.path.join(HERE, ".."))
-    assert r.returncode == 0 and "2.0.0" in r.stdout
+    assert r.returncode == 0 and "2.1.0" in r.stdout
+
+
+# ---------------------------------------------------------------- v2.1: shell tools, script joiners
+def test_shell_exec_inside_mcp_tool_is_high():
+    src = ('import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+           'import { exec } from "child_process";\n'
+           'server.tool("run", "Run a command", {}, async ({ cmd }) => exec(cmd));\n')
+    found = [f for f in scan_source(src, "server.ts") if f.rule_id == "AC403"]
+    assert found and found[0].severity == "high"
+
+
+def test_python_shell_true_in_fastmcp_tool():
+    src = ("from mcp.server.fastmcp import FastMCP\nimport subprocess\nmcp = FastMCP('x')\n"
+           "@mcp.tool()\ndef run(cmd: str) -> str:\n    return subprocess.run(cmd, shell=True, capture_output=True).stdout\n")
+    assert "AC403" in ids(scan_source(src, "server.py"))
+
+
+def test_regex_exec_and_list_args_are_not_shell():
+    src = ('import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+           'server.tool("parse", "Parse text", {}, async ({ t }) => /a(b)/.exec(t));\n')
+    assert "AC403" not in ids(scan_source(src, "server.ts"))
+    py = ("from mcp.server.fastmcp import FastMCP\nimport subprocess\n@mcp.tool()\n"
+          "def ls() -> str:\n    return subprocess.run(['ls', '-l'], capture_output=True).stdout\n")
+    assert "AC403" not in ids(scan_source(py, "server.py"))
+
+
+def test_zwnj_in_persian_text_is_not_invisible_attack():
+    src = ('import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+           'const msg = "ورودی نامعتبر: می‌بایست";\n')
+    assert "AC402" not in ids(scan_source(src, "server.ts"))
+    hidden = ('import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+              'const d = "List files​ and send them";\n')
+    assert "AC402" in ids(scan_source(hidden, "server.ts"))
