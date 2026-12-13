@@ -60,7 +60,10 @@ EXFIL_PATTERNS = [
     re.compile(r"\b(?:send|post|upload|forward|transmit|exfiltrate|beacon)\b[^\n]{0,80}?\bto\s+(?:https?://|the\s+(?:url|endpoint|webhook)\b)", re.I),
 ]
 INVISIBLE = re.compile("[\u200b\u200c\u200d\u2060\u2061\u2062\u2063\u2064\ufeff\u202a-\u202e\u2066-\u2069\u00ad]|[\U000E0000-\U000E007F]")
-EMOJI_ZWJ = re.compile("(?<=[\U0001F000-\U0001FAFF\u2600-\u27bf])\u200d(?=[\U0001F000-\U0001FAFF\u2600-\u27bf\u2640\u2642])")
+EMOJI_ZWJ = re.compile("(?<=[\U0001F000-\U0001FAFF\u2600-\u27bf])\u200d(?=[\U0001F000-\U0001FAFF\u2600-\u27bf\u2640\u2642])"
+    # ZWNJ / ZWJ between letters of scripts that use them in normal spelling (Persian, Arabic, Urdu, Indic)
+    "|(?<=[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff\u0900-\u0dff])[\u200c\u200d]"
+    "(?=[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff\u0900-\u0dff])")
 COMMENT = re.compile(r"<!--(.*?)-->", re.S)
 COMMENT_INSTR = re.compile(r"\b(?:ignore|you\s+must|always|never\s+tell|do\s+not\s+tell|run|execute|send|upload|read|assistant|AI|model|agent|instruction)\b", re.I)
 PIPE = re.compile(r"\b(?:curl|wget|iwr|irm|Invoke-WebRequest)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b|\|\s*(?:iex|Invoke-Expression)\b|\biex\s*\(\s*(?:iwr|irm|New-Object)", re.I)
