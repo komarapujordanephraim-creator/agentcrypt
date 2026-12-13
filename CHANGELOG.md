@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 (December 2026)
+
+- New rule AC403: MCP server runs shell commands (`child_process.exec`, `subprocess(..., shell=True)`, `os.system`, `spawn(..., {shell: true})` and similar). High inside a tool handler, medium elsewhere in MCP server code.
+- AC402 no longer flags zero-width joiners (U+200C / U+200D) used inside Persian, Arabic, Urdu and Indic words, where they are normal spelling. Hidden zero-width characters elsewhere are still reported.
+
 ## 2.0.0 (December 2026)
 
 Rewrite of AgentCrypt Scan with structured parsing instead of line patterns.
