@@ -20,6 +20,21 @@ R_INVIS_SRC = rule("AC402", "Invisible characters in MCP server source", "medium
     "Invisible or bidi characters in a server's source can hide text inside tool descriptions or change how code reads to a reviewer.",
     "Remove the characters; use escape sequences (\\u200b) if a string truly needs them.",
     ("OWASP LLM01:2025 Prompt Injection",))
+R_SHELL = rule("AC403", "MCP server runs shell commands", "high", "mcp",
+    "A tool that passes text to a shell lets the model, or anyone who can influence its input through a prompt "
+    "injection, run arbitrary commands with the server's privileges.",
+    "Replace the shell call with a fixed list of allowed operations, pass arguments as a list without a shell, "
+    "validate every argument, and require human approval for the tool.",
+    ("OWASP LLM06:2025 Excessive Agency", "CWE-78 OS Command Injection"))
+
+SHELL_CALL = re.compile(
+    r"\bsubprocess\.(?:run|call|Popen|check_output|check_call)\s*\([^\n]*shell\s*=\s*True"
+    r"|\bos\.(?:system|popen)\s*\(|\basyncio\.create_subprocess_shell\s*\("
+    r"|\b(?:child_process|childProcess|cp)\s*\.\s*(?:exec|execSync)\s*\("
+    r"|(?<![\w.$])(?:exec|execSync)\s*\(|\bspawn(?:Sync)?\s*\([^\n]*shell\s*:\s*true"
+    r"|\bexeca(?:Command|\.command)\s*\(|\bshell\.exec\s*\("
+)
+CHILD_PROCESS = re.compile(r"child_process|\bexeca\b|shelljs")
 
 TOOL_START = re.compile(
     r"@\s*(?:mcp|server|app)\s*\.\s*tool\b"           # Python FastMCP / mcp SDK decorators
@@ -60,6 +75,27 @@ def scan_source(text: str, rel: str) -> List[Finding]:
             out.append(make(R_POISON, rel, hit_line + 1, "Tool \"%s\" description contains: %s" % (label, why),
                             lines[hit_line], server=label))
         done_until = i + len(chunk_lines) - 1
+    tool_lines = set()
+    for i, line in enumerate(lines):
+        if TOOL_START.search(line):
+            tool_lines.update(range(i, i + WINDOW))
+    js_shell_ok = bool(CHILD_PROCESS.search(text))
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith(("#", "//", "*", "/*")):
+            continue
+        m = SHELL_CALL.search(line)
+        if not m:
+            continue
+        bare_js = m.group(0).lstrip().startswith(("exec", "execSync"))
+        if bare_js and not js_shell_ok:
+            continue          # a bare exec( outside JS child_process, e.g. Python's exec builtin is handled elsewhere
+        if ignored(lines, i, R_SHELL.id):
+            continue
+        inside = i in tool_lines
+        msg = ("Shell command run inside an MCP tool handler." if inside else
+               "Shell command run in MCP server code; check whether any tool input reaches it.")
+        out.append(make(R_SHELL, rel, i + 1, msg, line, severity=None if inside else "medium"))
     for i, line in enumerate(lines):
         probe = EMOJI_ZWJ.sub("", line)
         if INVISIBLE.search(probe) and not ignored(lines, i, R_INVIS_SRC.id):
