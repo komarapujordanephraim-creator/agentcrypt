@@ -1,2 +1,2 @@
 """AgentCrypt: offline security scanner for AI-agent and MCP configurations."""
-__version__ = "2.1.0"
+__version__ = "2.1.1"

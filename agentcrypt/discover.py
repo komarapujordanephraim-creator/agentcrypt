@@ -74,15 +74,45 @@ def classify(rel: str) -> Optional[str]:
     return None
 
 
+def _tail(folder: str, depth: int = 2) -> str:
+    """The last `depth` folder names of an absolute path, forward slashes."""
+    parts = [p for p in os.path.abspath(folder).replace(os.sep, "/").split("/") if p]
+    return "/".join(parts[-depth:])
+
+
+def _with_context(rel: str, ctx: str):
+    """Classify rel; if that gives nothing specific, retry with the scan
+    root's own folder names in front (scanning .claude/ or a single
+    .claude/settings.json directly). Returns (rel_to_report, kind)."""
+    k = classify(rel)
+    if k not in (None, "maybe_config", "source") or not ctx:
+        return rel, k
+    wide = ctx + "/" + rel
+    k2 = classify(wide)
+    if k2 not in (None, "maybe_config", "source"):
+        # report from the agent folder onwards, not the user's whole path
+        low = wide.lower()
+        for marker in (".claude/", ".gemini/", ".vscode/", ".codex/", ".cursor/", ".github/", "skills/"):
+            i = low.rfind(marker)
+            if i != -1:
+                return wide[i:], k2
+        return wide, k2
+    return rel, k
+
+
 def walk(root: str, extra_skip: Optional[List[str]] = None) -> Iterator[Target]:
     root = os.path.abspath(root)
     skip = SKIP_DIRS | set(extra_skip or [])
     if os.path.isfile(root):
         rel = os.path.basename(root)
-        k = classify(rel)
+        # A file passed on its own loses the folders that name its kind
+        # (.claude/settings.json scanned directly is just "settings.json").
+        # Fall back to the last folders of its real path.
+        rel, k = _with_context(rel, _tail(os.path.dirname(root)))
         if k:
-            yield Target(root, rel, k, _client_for(rel.lower(), rel.lower()))
+            yield Target(root, rel, k, _client_for(rel.lower(), os.path.basename(rel).lower()))
         return
+    ctx = _tail(root)
     for dp, dns, fns in os.walk(root, followlinks=False):
         dns[:] = sorted(d for d in dns if d not in skip and not os.path.islink(os.path.join(dp, d)))
         for fn in sorted(fns):
@@ -90,7 +120,7 @@ def walk(root: str, extra_skip: Optional[List[str]] = None) -> Iterator[Target]:
             if os.path.islink(full):
                 continue
             rel = os.path.relpath(full, root).replace(os.sep, "/")
-            k = classify(rel)
+            rel, k = _with_context(rel, ctx)
             if not k:
                 continue
             try:
