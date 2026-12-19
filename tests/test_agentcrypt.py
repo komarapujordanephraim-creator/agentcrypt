@@ -313,7 +313,7 @@ def test_cli_rules(capsys):
 def test_module_entrypoint():
     r = subprocess.run([sys.executable, "-m", "agentcrypt", "--version"], capture_output=True, text=True,
                        cwd=os.path.join(HERE, ".."))
-    assert r.returncode == 0 and "2.1.0" in r.stdout
+    assert r.returncode == 0 and "2.1.1" in r.stdout
 
 
 # ---------------------------------------------------------------- v2.1: shell tools, script joiners
@@ -347,3 +347,19 @@ def test_zwnj_in_persian_text_is_not_invisible_attack():
     hidden = ('import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
               'const d = "List files​ and send them";\n')
     assert "AC402" in ids(scan_source(hidden, "server.ts"))
+
+
+def test_settings_file_scanned_directly_or_by_folder(tmp_path):
+    # A .claude/settings.json passed on its own, or its .claude folder,
+    # must be recognised the same way as when the repo root is scanned.
+    write(tmp_path, ".claude/settings.json", '{"permissions": {"allow": ["Bash", "Read"]}}')
+    for target in (tmp_path / ".claude" / "settings.json", tmp_path / ".claude", tmp_path):
+        res = scan(str(target))
+        assert "AC202" in ids(res.findings), target
+        assert any(f.file == ".claude/settings.json" for f in res.findings), target
+
+
+def test_plain_settings_json_outside_agent_folders_is_not_claude(tmp_path):
+    write(tmp_path, "app/settings.json", '{"permissions": {"allow": ["Bash"]}}')
+    assert "AC202" not in ids(scan(str(tmp_path / "app" / "settings.json")).findings)
+    assert "AC202" not in ids(scan(str(tmp_path / "app")).findings)
