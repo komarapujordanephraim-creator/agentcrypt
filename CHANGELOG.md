@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 (December 2026)
+
+- Fix: a settings file passed on its own (`agentcrypt scan .claude/settings.json`) or its folder (`agentcrypt scan .claude`) was reported as "Files checked: 0", because the folder that names the file's kind was not part of the path being classified. The scanner now uses the last folders of the real path when the relative path alone is not enough, so all three ways of scanning give the same result. Found while scanning a public Claude Code configuration for an external review.
+
 ## 2.1.0 (December 2026)
 
 - New rule AC403: MCP server runs shell commands (`child_process.exec`, `subprocess(..., shell=True)`, `os.system`, `spawn(..., {shell: true})` and similar). High inside a tool handler, medium elsewhere in MCP server code.
