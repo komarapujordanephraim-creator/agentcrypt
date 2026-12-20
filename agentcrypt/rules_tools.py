@@ -45,6 +45,22 @@ TOOL_START = re.compile(
 WINDOW = 40
 
 
+def _trailing_comment(line: str):
+    """Index where a trailing # or // comment starts, ignoring ones inside quotes."""
+    quote = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote and line[i - 1] != "\\":
+                quote = None
+            continue
+        if ch in "'\"`":
+            quote = ch
+            continue
+        if i and line[i - 1].isspace() and (ch == "#" or line.startswith("//", i)):
+            return i
+    return None
+
+
 def scan_source(text: str, rel: str) -> List[Finding]:
     out: List[Finding] = []
     if not MCP_SOURCE_HINT.search(text):
@@ -87,6 +103,9 @@ def scan_source(text: str, rel: str) -> List[Finding]:
         m = SHELL_CALL.search(line)
         if not m:
             continue
+        cpos = _trailing_comment(line)
+        if cpos is not None and m.start() >= cpos:
+            continue          # the match sits in a trailing comment, not in code
         bare_js = m.group(0).lstrip().startswith(("exec", "execSync"))
         if bare_js and not js_shell_ok:
             continue          # a bare exec( outside JS child_process, e.g. Python's exec builtin is handled elsewhere
