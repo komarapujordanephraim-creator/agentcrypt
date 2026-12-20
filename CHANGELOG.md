@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.2 (December 2026)
+
+- Fix: AC403 no longer reports a shell call that appears only in a trailing code comment (for example `x = 1  # never call os.system( here`). This was a false positive, and it also made the repository's own CI self-scan fail since 2.1.0.
+- New test: the repository scans itself clean with `--fail-on medium`, the same check CI runs.
+
 ## 2.1.1 (December 2026)
 
 - Fix: a settings file passed on its own (`agentcrypt scan .claude/settings.json`) or its folder (`agentcrypt scan .claude`) was reported as "Files checked: 0", because the folder that names the file's kind was not part of the path being classified. The scanner now uses the last folders of the real path when the relative path alone is not enough, so all three ways of scanning give the same result. Found while scanning a public Claude Code configuration for an external review.
