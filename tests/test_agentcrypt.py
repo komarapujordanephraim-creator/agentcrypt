@@ -313,7 +313,7 @@ def test_cli_rules(capsys):
 def test_module_entrypoint():
     r = subprocess.run([sys.executable, "-m", "agentcrypt", "--version"], capture_output=True, text=True,
                        cwd=os.path.join(HERE, ".."))
-    assert r.returncode == 0 and "2.1.1" in r.stdout
+    assert r.returncode == 0 and "2.1.2" in r.stdout
 
 
 # ---------------------------------------------------------------- v2.1: shell tools, script joiners
@@ -363,3 +363,17 @@ def test_plain_settings_json_outside_agent_folders_is_not_claude(tmp_path):
     write(tmp_path, "app/settings.json", '{"permissions": {"allow": ["Bash"]}}')
     assert "AC202" not in ids(scan(str(tmp_path / "app" / "settings.json")).findings)
     assert "AC202" not in ids(scan(str(tmp_path / "app")).findings)
+
+
+def test_shell_call_in_trailing_comment_is_not_flagged():
+    src = ("from mcp.server.fastmcp import FastMCP\nimport subprocess\nmcp = FastMCP('x')\n"
+           "def f(x):\n    return x  # never call exec( or os.system( here\n")
+    assert "AC403" not in ids(scan_source(src, "server.py"))
+    real = ("from mcp.server.fastmcp import FastMCP\nimport os\nmcp = FastMCP('x')\n"
+            "def f(cmd):\n    os.system(cmd)  # runs the command\n")
+    assert "AC403" in ids(scan_source(real, "server.py"))
+
+
+def test_self_scan_is_clean():
+    root = os.path.join(HERE, "..")
+    assert main(["scan", root, "--exclude", "examples", "--fail-on", "medium"]) == 0
