@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case study: rechecking a public anchor chain | AgentCrypt</title>
+<meta name="description" content="Independent review of StegVerse public verification surfaces: 307 of 307 chain entries recomputed, two findings attributed on the public record and cured.">
+<meta property="og:title" content="Case study: checking a public record by recomputing it">
+<meta property="og:description" content="307/307 entries recomputed. Two findings attributed on the public record, both cured. Verify it yourself.">
+<meta property="og:image" content="https://komarapujordanephraim-creator.github.io/agentcrypt/report-preview.png">
+<meta property="og:url" content="https://komarapujordanephraim-creator.github.io/agentcrypt/case-study-stegverse.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#04060c;--fg:#eef2ff;--mut:#9aa8c7;--cy:#22d3ee;--vi:#a78bfa;--go:#f5c451;--cr:#ff4d6d;--hi:#ff9f43;--li:#34d399;--line:rgba(148,163,196,.16);
+--d:"Inter",system-ui,sans-serif;--m:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--d);
+background-image:radial-gradient(900px 600px at 90% -10%,rgba(34,211,238,.16),transparent 60%),radial-gradient(800px 600px at -10% 40%,rgba(167,139,250,.14),transparent 60%),
+linear-gradient(rgba(148,163,196,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,196,.04) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px}
+a{color:inherit}.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:rgba(4,6,12,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;letter-spacing:-.01em}
+.logo i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--cy),var(--vi));box-shadow:0 0 18px rgba(34,211,238,.5)}
+nav{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}nav a{text-decoration:none}nav a:hover{color:var(--fg)}
+@media(max-width:760px){nav .hide{display:none}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.1)}.btn.p{background:#fff;color:#04060c;border-color:#fff}.btn.p:hover{background:var(--cy);border-color:var(--cy)}
+.eb{font:600 12px var(--m);letter-spacing:.22em;color:var(--cy);text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.eb::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cy);box-shadow:0 0 12px var(--cy);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.035em;margin:16px 0 18px;font-weight:800}
+h2{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.025em;margin:10px 0 14px;font-weight:800}
+.gr{background:linear-gradient(90deg,var(--cy),var(--vi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--mut);max-width:62ch}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding-top:70px;padding-bottom:50px}
+@media(max-width:920px){.hero{grid-template-columns:1fr;padding-top:44px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+.chip{font:600 11px var(--m);letter-spacing:.1em;padding:6px 12px;border-radius:999px;border:1px solid rgba(34,211,238,.45);color:var(--cy);background:rgba(34,211,238,.06)}
+.term{background:#02040a;border:1px solid rgba(52,211,153,.3);border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 6px rgba(34,211,238,.04);overflow:hidden}
+.term .bar{display:flex;gap:7px;padding:12px 14px;border-bottom:1px solid var(--line)}.term .bar b{width:11px;height:11px;border-radius:50%;background:#2a3348}
+.term pre{margin:0;padding:18px 18px 22px;font:13.5px/1.7 var(--m);color:#cfe3ff;white-space:pre-wrap;word-break:break-word;min-height:330px}
+.c{color:var(--cr);font-weight:600}.h{color:var(--hi)}.m{color:var(--go)}.p2{color:var(--li)}.dim{color:#6f7fa3}
+section{padding:70px 0;border-top:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.grid3,.grid2{grid-template-columns:1fr}}
+.card{min-width:0;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:20px;padding:22px;position:relative;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px);border-color:rgba(34,211,238,.4)}
+.card h3{margin:0 0 8px;font-size:18px}.card p{margin:0;color:var(--mut);font-size:15px}
+.card .k{font:600 12px var(--m);color:var(--cy);letter-spacing:.12em}
+ul.r{list-style:none;padding:0;margin:12px 0 0}ul.r li{padding:7px 0;border-top:1px dashed var(--line);font-size:14.5px;color:var(--mut);display:flex;gap:10px}
+ul.r li code{font:600 12px var(--m);color:var(--cy);min-width:48px}
+.sev{font:700 10px var(--m);padding:2px 7px;border-radius:6px;border:1px solid;margin-left:auto;white-space:nowrap;align-self:flex-start}
+.sev.c{color:var(--cr)}.sev.h{color:var(--hi)}.sev.m{color:var(--go)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 11px var(--m);letter-spacing:.14em;color:var(--cy);text-transform:uppercase}td:first-child{font-weight:600;white-space:nowrap}td:last-child{color:var(--mut)}
+code.b,pre.b{font-family:var(--m);background:#02040a;border:1px solid var(--line);border-radius:14px}
+pre.b{padding:16px 18px;font-size:13.5px;line-height:1.7;overflow-x:auto;color:#cfe3ff;margin:10px 0 0}
+.shot{width:100%;border-radius:18px;border:1px solid rgba(34,211,238,.3);box-shadow:0 30px 90px rgba(0,0,0,.5);display:block}
+.stat{font-size:44px;font-weight:800;letter-spacing:-.03em}.stat.cy{color:var(--cy)}.stat.vi{color:var(--vi)}.stat.li{color:var(--li)}.stat.go{color:var(--go)}
+.limits{border-color:rgba(167,139,250,.45);background:linear-gradient(160deg,rgba(167,139,250,.12),rgba(34,211,238,.03))}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mut);font-size:14px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+code{overflow-wrap:anywhere}ul.r li{min-width:0}td:first-child{white-space:normal;min-width:150px}
+@media(max-width:640px){table,tbody,tr,td,th{display:block;width:100%}tr:first-child{display:none}ul.r li{flex-wrap:wrap}ul.r li .sev{margin-left:0}td{border-bottom:none;padding:6px 0}tr{border-bottom:1px solid var(--line);padding:10px 0}td:first-child{color:var(--fg)}}
+</style></head><body>
+<header><div class="wrap">
+  <a class="logo" href="./"><i></i>AgentCrypt <span style="font:600 11px var(--m);color:var(--mut);letter-spacing:.14em">CASE STUDY</span></a>
+  <nav><a class="hide" href="#findings">Findings</a><a class="hide" href="#verify">Verify it yourself</a><a class="hide" href="#bounds">Bounds</a>
+  <a class="btn" style="padding:8px 14px" href="./">AgentCrypt</a></nav>
+</div></header>
+
+<main id="top">
+<div class="wrap" style="padding-top:64px;padding-bottom:40px">
+  <div class="eb">Case study · December 2026</div>
+  <h1>Checking a public record<br><span class="gr">by recomputing it, not trusting it.</span></h1>
+  <p class="lead">An independent review of the public verification surfaces of StegVerse, an open-source platform that publishes a hash-linked anchor chain as its record. The question was simple: can an outsider check the record without trusting the server that serves it?</p>
+  <div class="chips"><span class="chip">HASH-CHAIN REPLAY</span><span class="chip">VERIFIER REVIEW</span><span class="chip">VALIDATOR REVIEW</span><span class="chip">AGENT CONFIG</span><span class="chip">STATIC ONLY</span></div>
+</div>
+
+<section style="padding-top:40px"><div class="wrap">
+  <div class="grid3">
+    <div class="card reveal"><div class="stat cy">307 / 307</div><p>anchor chain entries recomputed independently. Every hash and every link matched the stated head.</p></div>
+    <div class="card reveal"><div class="stat vi">2</div><p>findings attributed by name on the public record, at anchor chain sequence 305.</p></div>
+    <div class="card reveal"><div class="stat li">2 / 2</div><p>attributed findings now cured: the derivation rule is published and the public recheck recomputes in the browser.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="eb">Scope</div>
+  <h2>What was reviewed</h2>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card reveal"><div class="k">01 · THE RECORD</div><h3 style="margin-top:8px">Anchor chain export</h3><p>The full public export of the anchor chain, replayed with my own code: every entry hash recomputed from its contents, every link checked against the previous entry.</p></div>
+    <div class="card reveal"><div class="k">02 · THE VERIFIER</div><h3 style="margin-top:8px">Public check script</h3><p><code>Site/interlacing/check.py</code> at commit <code>d280e1d</code>: the script readers were pointed to for checking the chain.</p></div>
+    <div class="card reveal"><div class="k">03 · THE VALIDATOR</div><h3 style="margin-top:8px">Wallet signature census</h3><p><code>scripts/validate_quantum_wallet_signature_census.py</code> in the organisation's <code>.github</code> repository at commit <code>85ff815</code>.</p></div>
+    <div class="card reveal"><div class="k">04 · THE AGENT</div><h3 style="margin-top:8px">AI agent permissions</h3><p><code>.claude/settings.json</code> in the same repository: which tools, domains and commands the coding agent was allowed to use.</p></div>
+  </div>
+  <p style="color:var(--mut);margin-top:18px;font-size:15px">Method: static review only. No code from the reviewed repositories was executed. The chain replay used independent code written for this review.</p>
+</div></section>
+
+<section id="findings"><div class="wrap">
+  <div class="eb">Findings</div>
+  <h2>Attributed on the public record</h2>
+  <p class="lead" style="font-size:17px">These two are named on StegVerse's own recheck page and attributed on the anchor chain at sequence 305. Both are cured.</p>
+  <div style="overflow-x:auto;margin-top:18px"><table>
+    <tr><th>Finding</th><th>Why it mattered</th><th>Cure (verified)</th></tr>
+    <tr><td>Derivation rule not published beside the chain</td><td>A reader could not recompute an entry hash without knowing exactly how it was derived, so the chain could only be trusted, not checked.</td><td>The rule is now published on the recheck page: SHA-256 over canonical JSON of {seq, prev, payload}, sorted keys, compact separators.</td></tr>
+    <tr><td>Public check accepted served replay verdicts</td><td><code>check.py</code> lines 114-118 required the server's own <code>"verdict": "MATCH"</code> instead of recomputing the hashes. A compromised server could simply say MATCH.</td><td>The recheck page now recomputes every hash and link in the browser and states that it accepts no verdict from any server.</td></tr>
+  </table></div>
+
+  <h2 style="margin-top:46px;font-size:clamp(22px,3vw,30px)">Also reported in the same review</h2>
+  <ul class="r" style="max-width:900px">
+    <li><code>check.py</code><span style="flex:1;min-width:0">Lines 120-121 use <code>.get()</code> with defaults, so a missing <code>terminal_anchor</code> or <code>entries</code> field passes the comparison silently instead of failing.</span><span class="sev m">MEDIUM</span></li>
+    <li><code>census</code><span style="flex:1;min-width:0">Every check in the validator is a bare <code>assert</code>. Run with <code>python -O</code> and all of them are removed, so the validator passes anything.</span><span class="sev h">HIGH</span></li>
+    <li><code>census</code><span style="flex:1;min-width:0">Rows are indexed with a dict comprehension, so a duplicated surface id keeps only the last row. A conflicting earlier row is never checked.</span><span class="sev m">MEDIUM</span></li>
+    <li><code>census</code><span style="flex:1;min-width:0">Only named surfaces are checked. Any extra surface added to the census passes without validation.</span><span class="sev m">MEDIUM</span></li>
+    <li><code>census</code><span style="flex:1;min-width:0">The expected quantum state is pinned to <code>QUANTUM_SAFETY_UNKNOWN</code>, so a genuine upgrade would fail validation instead of being recorded.</span><span class="sev m">LOW</span></li>
+    <li><code>agent</code><span style="flex:1;min-width:0">The coding agent allowed open web fetches, broad GitHub tool access and repository registration, with no deny list for secrets or its own settings. A tightened config was proposed in pull request #3584.</span><span class="sev h">HIGH</span></li>
+  </ul>
+  <p style="color:var(--mut);font-size:14px;margin-top:14px">Severity is my own rating. These items were reported to the maintainer. Their current status is the maintainer's to state, so this page does not claim them as fixed.</p>
+</div></section>
+
+<section id="verify"><div class="wrap">
+  <div class="eb">Verify it yourself</div>
+  <h2>Don't trust this page either</h2>
+  <p class="lead" style="font-size:17px">The point of the review was that a record should be checkable by anyone. So is this case study.</p>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card reveal"><div class="k">THE ATTRIBUTION</div>
+      <p style="margin-top:8px">Anchor chain sequence <b style="color:var(--fg)">305</b><br>Entry hash</p>
+      <pre class="b" style="white-space:pre-wrap;word-break:break-all">a09dc8e3d6970ce1221b4c17b056dca2ade16cae896515ca7a31058f2484b027</pre>
+      <p style="margin-top:12px">Chain head at the time of review (307 entries)</p>
+      <pre class="b" style="white-space:pre-wrap;word-break:break-all">d5a67be9b38909963e4dd4ef4e008cd8a0e1580a158e212759936866b4c3825b</pre>
+    </div>
+    <div class="card reveal"><div class="k">THE RULE, IN PYTHON</div>
+<pre class="b">import hashlib, json
+
+def entry_hash(e):
+    body = {"seq": e["seq"], "prev": e["prev"],
+            "payload": e["payload"]}
+    s = json.dumps(body, sort_keys=True,
+                   separators=(",", ":"))
+    return hashlib.sha256(s.encode()).hexdigest()
+
+# first prev is "GENESIS"; each later prev
+# must equal the previous entry's hash</pre>
+    </div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
+    <a class="btn p" href="https://stegverse.org/recheck/" rel="noopener">Open the recheck page</a>
+    <a class="btn" href="https://ac.stegverse.org/anchor/chain" rel="noopener">Full chain export</a>
+  </div>
+  <p style="color:var(--mut);font-size:14px;margin-top:14px">The chain keeps growing as new entries are appended, so the head you see today will be later than the one above. Entry 305 and its hash stay the same.</p>
+</div></section>
+
+<section id="bounds"><div class="wrap">
+  <div class="card limits reveal" style="max-width:900px">
+    <div class="k" style="color:var(--vi)">BOUNDS</div>
+    <h3 style="margin-top:8px">What this case study does and does not claim</h3>
+    <ul class="r">
+      <li><span>This was an independent, unpaid review of public repositories and public endpoints, done in December 2026.</span></li>
+      <li><span>StegVerse attributes the two findings above on its own record and agreed to their use here. That is not an endorsement of me, AgentCrypt, QuantumShield or any service.</span></li>
+      <li><span>It covers the surfaces listed in Scope only. It is not an audit of the whole platform, its wallets or its payments.</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<section style="text-align:center"><div class="wrap">
+  <h2>Want the same standard on your system?</h2>
+  <p class="lead" style="margin:0 auto">I review AI-agent permissions, verification logic and cryptography as a fixed-price engagement, with human-checked findings and a written evidence file you can recheck.</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
+    <a class="btn p" href="https://www.linkedin.com/in/komarapu-jordan-ephraim-229a46329/">Message me on LinkedIn</a>
+    <a class="btn" href="./">See AgentCrypt</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <span>Case study by Komarapu Jordan Ephraim · AgentCrypt · QuantumShield</span>
+  <span><a href="./">AgentCrypt</a> · <a href="https://komarapujordanephraim-creator.github.io/quantumshield-command/">QuantumShield Command Center</a></span>
+</div></footer>
+<script>
+(function(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)){document.querySelectorAll('.reveal').forEach(function(e){e.classList.add('in')});return;}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(function(e){io.observe(e)});
+  // type the terminal output line by line
+  var pre=document.getElementById('term');if(!pre)return;var lines=pre.innerHTML.split('\n');pre.innerHTML='';var i=0;
+  (function next(){if(i>=lines.length)return;pre.innerHTML+=(i?'\n':'')+lines[i++];setTimeout(next,i<5?260:170);})();
+})();
+</script>
+</body></html>
