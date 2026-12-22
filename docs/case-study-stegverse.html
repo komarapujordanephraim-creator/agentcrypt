@@ -118,9 +118,9 @@ code{overflow-wrap:anywhere}ul.r li{min-width:0}td:first-child{white-space:norma
     <li><code>census</code><span style="flex:1;min-width:0">Rows are indexed with a dict comprehension, so a duplicated surface id keeps only the last row. A conflicting earlier row is never checked.</span><span class="sev m">MEDIUM</span></li>
     <li><code>census</code><span style="flex:1;min-width:0">Only named surfaces are checked. Any extra surface added to the census passes without validation.</span><span class="sev m">MEDIUM</span></li>
     <li><code>census</code><span style="flex:1;min-width:0">The expected quantum state is pinned to <code>QUANTUM_SAFETY_UNKNOWN</code>, so a genuine upgrade would fail validation instead of being recorded.</span><span class="sev m">LOW</span></li>
-    <li><code>agent</code><span style="flex:1;min-width:0">The coding agent allowed open web fetches, broad GitHub tool access and repository registration, with no deny list for secrets or its own settings. A tightened config was proposed in pull request #3584.</span><span class="sev h">HIGH</span></li>
+    <li><code>agent</code><span style="flex:1;min-width:0">The coding agent allowed open web fetches, broad GitHub tool access and repository registration, with no deny list for secrets or its own settings. A tightened config was merged in <a href="https://github.com/StegVerse-Labs/.github/pull/3584" rel="noopener">pull request #3584</a>. It narrows the exposure but does not close it: unrestricted shell access is still allowed.</span><span class="sev h">HIGH</span></li>
   </ul>
-  <p style="color:var(--mut);font-size:14px;margin-top:14px">Severity is my own rating. These items were reported to the maintainer. Their current status is the maintainer's to state, so this page does not claim them as fixed.</p>
+  <p style="color:var(--mut);font-size:14px;margin-top:14px">Severity is my own rating. The agent config change is merged. The other items were reported to the maintainer, and this page does not claim them as fixed.</p>
 </div></section>
 
 <section id="verify"><div class="wrap">
