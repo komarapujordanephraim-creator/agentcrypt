@@ -122,7 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: komarapujordanephraim-creator/agentcrypt@v2.0.0
+      - uses: komarapujordanephraim-creator/agentcrypt@v2.1.2
         with:
           fail-on: high
       - uses: github/codeql-action/upload-sarif@v3
@@ -138,14 +138,14 @@ The action installs the exact version you pin and passes inputs through environm
 ```yaml
 repos:
   - repo: https://github.com/komarapujordanephraim-creator/agentcrypt
-    rev: v2.0.0
+    rev: v2.1.2
     hooks:
       - id: agentcrypt
 ```
 
 ## How it was tested
 
-- 59 automated tests (rules, parsers, secrets, baselines, reports, CLI), run on Python 3.9 to 3.13.
+- 67 automated tests (rules, parsers, secrets, baselines, reports, CLI), run on Python 3.9 to 3.13.
 - A vulnerable demo that must trigger 22 rules and a safe demo that must stay at zero.
 - False-positive check on real projects: the official MCP servers, the MCP Python and TypeScript SDKs, OpenAI Codex, the GitHub MCP server and VS Code Copilot Chat. After tuning, the only findings left were genuine ones (example configs that launch unpinned servers).
 - The HTML report is tested against script injection from scanned file content.
