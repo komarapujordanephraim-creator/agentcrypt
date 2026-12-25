@@ -65,6 +65,13 @@ JSON with comments and trailing commas (JSONC) is parsed properly. Codex TOML us
 | <a id="ac307"></a>AC307 | Instruction to disable approvals or sandboxing (`--dangerously-skip-permissions`, `bypassPermissions`, "approve all") | high |
 | <a id="ac401"></a>AC401 | Tool poisoning: hidden instructions inside an MCP tool's description in server source | high |
 | <a id="ac402"></a>AC402 | Invisible characters in MCP server source | medium |
+| <a id="ac403"></a>AC403 | MCP server runs shell commands (`shell=True`, `child_process.exec`, `os.system`, ...). High inside a tool handler | high / medium |
+| <a id="ac501"></a>AC501 | With `--lock`: MCP server added since the lock | high |
+| <a id="ac502"></a>AC502 | With `--lock`: a server's command, arguments or URL changed | high |
+| <a id="ac503"></a>AC503 | With `--lock`: a server's environment, headers or other settings changed | medium |
+| <a id="ac504"></a>AC504 | With `--lock`: approval or permission setting changed. Low when the change gives the agent less freedom | high / low |
+| <a id="ac505"></a>AC505 | With `--lock`: MCP server removed | info |
+| <a id="ac506"></a>AC506 | With `--lock`: a locked file is missing or could not be read, so it was not compared | high |
 
 Every rule maps to the OWASP Top 10 for LLM Applications 2025 (LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure, LLM03 Supply Chain, LLM06 Excessive Agency). Run `agentcrypt rules` for the list.
 
@@ -101,6 +108,7 @@ agentcrypt scan examples/safe-project         # 0 findings: the same setups done
 | `--ignore-rule AC101` | Skip a rule (repeatable) |
 | `--exclude DIR` | Skip a directory name (repeatable) |
 | `--write-baseline FILE` / `--baseline FILE` | Accept today's findings and only report new ones |
+| `--lock FILE` | Also report servers and permissions that changed since `agentcrypt lock` wrote FILE |
 | `--include-tests` | Also check MCP server source in test folders (skipped by default because tests often contain attack strings on purpose) |
 
 Inline suppression in any text file, on the same line or the line above:
@@ -108,6 +116,26 @@ Inline suppression in any text file, on the same line or the line above:
 ```markdown
 <!-- agentcrypt: ignore[AC301] -- this sentence is an example in our security docs -->
 ```
+
+## Lock a reviewed setup
+
+The rules above ask whether a setting is risky. Some changes are not risky by themselves and still need a look: a pinned package moves to another pinned version, or one `https://` endpoint is swapped for another. Record the setup you reviewed, and later scans report what changed.
+
+```bash
+agentcrypt lock .                               # writes agentcrypt.lock.json, commit it
+agentcrypt scan . --lock agentcrypt.lock.json   # rules AC501 to AC506
+```
+
+```text
+[HIGH]      AC502 MCP server command or URL changed since the lock  .mcp.json:4
+            Server "files" was: npx -y fs-mcp@1.4.2 ./docs
+            > now: npx -y fs-mcp@1.5.0 ./docs
+```
+
+- The lock covers MCP servers and the approval settings of Claude Code, Codex and VS Code. When a change is right, run `agentcrypt lock` again and commit the lock file in the same change, so the reviewer sees both.
+- Values that look like secrets, by format or by name, are not written to the lock. They are recorded as present, so a rotated key is not reported. Other environment values, such as a base URL, are stored as a short digest. Command arguments are stored as text, so read the file once before you commit it.
+- A missing or damaged lock file is an error (exit 2), and a locked config that cannot be read is a finding.
+- **Limits:** the lock compares configuration. It does not notice that the code behind a URL, a local script or a package version changed. Anyone who can edit the config can also edit the lock, so ask for a review on both, for example with `CODEOWNERS`.
 
 ## GitHub Actions
 
@@ -122,7 +150,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: komarapujordanephraim-creator/agentcrypt@v2.1.2
+      - uses: komarapujordanephraim-creator/agentcrypt@v2.2.0
         with:
           fail-on: high
       - uses: github/codeql-action/upload-sarif@v3
@@ -138,14 +166,14 @@ The action installs the exact version you pin and passes inputs through environm
 ```yaml
 repos:
   - repo: https://github.com/komarapujordanephraim-creator/agentcrypt
-    rev: v2.1.2
+    rev: v2.2.0
     hooks:
       - id: agentcrypt
 ```
 
 ## How it was tested
 
-- 67 automated tests (rules, parsers, secrets, baselines, reports, CLI), run on Python 3.9 to 3.13.
+- 105 automated tests (rules, parsers, secrets, baselines, lock files, reports, CLI), run on Python 3.9 to 3.13.
 - A vulnerable demo that must trigger 22 rules and a safe demo that must stay at zero.
 - False-positive check on real projects: the official MCP servers, the MCP Python and TypeScript SDKs, OpenAI Codex, the GitHub MCP server and VS Code Copilot Chat. After tuning, the only findings left were genuine ones (example configs that launch unpinned servers).
 - The HTML report is tested against script injection from scanned file content.

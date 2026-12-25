@@ -17,6 +17,9 @@ inputs:
   baseline:
     description: "Optional baseline JSON of accepted findings"
     default: ""
+  lock:
+    description: "Optional lock file from `agentcrypt lock`. Reports servers and permissions that changed since"
+    default: ""
 runs:
   using: "composite"
   steps:
@@ -28,8 +31,10 @@ runs:
         AC_SARIF: ${{ inputs.sarif }}
         AC_FAIL_ON: ${{ inputs.fail-on }}
         AC_BASELINE: ${{ inputs.baseline }}
+        AC_LOCK: ${{ inputs.lock }}
       run: |
         python3 -m pip install --quiet "$AC_ACTION_PATH"
         set -- scan "$AC_PATH" --sarif "$AC_SARIF" --fail-on "$AC_FAIL_ON"
         if [ -n "$AC_BASELINE" ]; then set -- "$@" --baseline "$AC_BASELINE"; fi
+        if [ -n "$AC_LOCK" ]; then set -- "$@" --lock "$AC_LOCK"; fi
         agentcrypt "$@"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 (December 2026)
+
+- New: `agentcrypt lock` records the reviewed MCP servers and approval settings, and `agentcrypt scan --lock FILE` reports what changed since (rules AC501 to AC506). This finds changes that break no other rule, such as one pinned version replaced by another.
+- The GitHub Action has a `lock` input.
+- Fix: a malformed server URL (for example an unclosed `[` in the host) or a permission list of the wrong type stopped the whole scan with an error.
+- JSON output has a `lock` field. Without `--lock`, findings are the same as in 2.1.2.
+
 ## 2.1.2 (December 2026)
 
 - Fix: AC403 no longer reports a shell call that appears only in a trailing code comment (for example `x = 1  # never call os.system( here`). This was a false positive, and it also made the repository's own CI self-scan fail since 2.1.0.
