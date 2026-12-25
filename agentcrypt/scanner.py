@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
-from . import rules_mcp, rules_perms, rules_text, rules_tools
+from . import lock, rules_mcp, rules_perms, rules_text, rules_tools
 from .discover import Target, read_text, walk
 from .model import Finding, SEV_RANK
 from .parsers import load_jsonc, load_toml
@@ -22,6 +22,9 @@ class ScanResult:
     servers: int = 0
     suppressed: int = 0
     parse_errors: List[str] = field(default_factory=list)
+    lock: str = ""                                                          # lock file the scan was compared with
+    snapshot: Dict[str, Dict] = field(default_factory=dict, repr=False)     # what `agentcrypt lock` records
+    texts: Dict[str, str] = field(default_factory=dict, repr=False)
 
     def counts(self) -> Dict[str, int]:
         c = {s: 0 for s in SEV_RANK}
@@ -40,9 +43,20 @@ class ScanResult:
         return "No findings from this rule set"
 
 
+def _entry(t: Target, text: str, res: ScanResult) -> Dict:
+    res.texts[t.rel] = text
+    return res.snapshot.setdefault(t.rel, {"mcp": {}, "permissions": []})
+
+
 def _mcp(t: Target, text: str, data, res: ScanResult) -> List[Finding]:
     servers = rules_mcp.servers_from(data, t.client or "MCP client")
     res.servers += len(servers)
+    entry = _entry(t, text, res)
+    for s in servers:
+        name, n = s.name, 2
+        while name in entry["mcp"]:      # the same name can exist under several projects in one file
+            name, n = "%s#%d" % (s.name, n), n + 1
+        entry["mcp"][name] = lock.server_entry(s)
     return rules_mcp.check_servers(servers, text, t.rel)
 
 
@@ -79,6 +93,7 @@ def scan_target(t: Target, res: ScanResult, include_tests: bool = False) -> List
         if data is None:
             res.parse_errors.append(t.rel)
             return []
+        _entry(t, text, res)["permissions"] = lock.codex_entry(data)
         return rules_perms.codex_settings(data, text, t.rel) + _mcp(t, text, data, res)
     data = load_jsonc(text)
     if data is None:
@@ -88,10 +103,12 @@ def scan_target(t: Target, res: ScanResult, include_tests: bool = False) -> List
     if k == "mcp_json":
         return _mcp(t, text, data, res)
     if k == "claude_settings":
+        _entry(t, text, res)["permissions"] = lock.claude_entry(data)
         return rules_perms.claude_settings(data, text, t.rel) + _mcp(t, text, data, res)
     if k == "gemini_settings":
         return _mcp(t, text, data, res)
     if k == "vscode_settings":
+        _entry(t, text, res)["permissions"] = lock.vscode_entry(data)
         return rules_perms.vscode_settings(data, text, t.rel) + _mcp(t, text, data, res)
     return []
 
@@ -116,18 +133,29 @@ def write_baseline(path: str, findings: List[Finding]) -> None:
 
 
 def scan(path: str, exclude: Optional[List[str]] = None, ignore_rules: Optional[List[str]] = None,
-         baseline: Optional[str] = None, min_severity: str = "info", include_tests: bool = False) -> ScanResult:
+         baseline: Optional[str] = None, min_severity: str = "info", include_tests: bool = False, lock_file: Optional[str] = None) -> ScanResult:
+    """Scan a path. With lock_file, also report changes since that lock (raises lock.LockError if it is unusable)."""
     res = ScanResult(root=path)
+    locked = lock.load(lock_file) if lock_file else None
     known = load_baseline(baseline)
     ignore = {r.upper() for r in (ignore_rules or [])}
     floor = SEV_RANK.get(min_severity, 4)
-    for t in walk(path, exclude):
-        for f in scan_target(t, res, include_tests):
+
+    def keep(findings: List[Finding]) -> None:
+        for f in findings:
             if f.rule_id in ignore or SEV_RANK[f.severity] > floor:
                 continue
             if f.fingerprint in known:
                 res.suppressed += 1
                 continue
             res.findings.append(f)
+
+    for t in walk(path, exclude):
+        keep(scan_target(t, res, include_tests))
+    # a config with neither servers nor permissions has nothing to compare
+    res.snapshot = {rel: e for rel, e in res.snapshot.items() if e["mcp"] or e["permissions"]}
+    if locked is not None:
+        res.lock = lock_file or ""
+        keep(lock.compare(locked, res.snapshot, res.texts, res.parse_errors))
     res.findings.sort(key=lambda f: (SEV_RANK[f.severity], f.file, f.line, f.rule_id))
     return res

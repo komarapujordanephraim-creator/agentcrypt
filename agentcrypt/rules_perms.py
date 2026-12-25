@@ -49,7 +49,8 @@ def claude_settings(data: Any, text: str, rel: str) -> List[Finding]:
     mode = perms.get("defaultMode") or data.get("defaultMode")
     if mode == "bypassPermissions":
         out.append(make(R_BYPASS, rel, find_line(text, "bypassPermissions"), "defaultMode is \"bypassPermissions\".", '"defaultMode": "bypassPermissions"', "Claude Code"))
-    for entry in perms.get("allow") or []:
+    allow = perms.get("allow")
+    for entry in allow if isinstance(allow, list) else []:
         e = str(entry).strip()
         if e in ("Bash", "Bash(*)", "Bash(*:*)", "Bash(:*)", "*"):
             out.append(make(R_SHELLALL, rel, find_line(text, '"%s"' % e), "Allow rule \"%s\" permits any shell command." % e, e, "Claude Code"))
@@ -73,7 +74,8 @@ def codex_settings(data: Any, text: str, rel: str) -> List[Finding]:
     out: List[Finding] = []
     if not isinstance(data, dict):
         return out
-    tables = [("", data)] + [("profiles.%s" % k, v) for k, v in (data.get("profiles") or {}).items() if isinstance(v, dict)]
+    profiles = data.get("profiles")
+    tables = [("", data)] + [("profiles.%s" % k, v) for k, v in (profiles if isinstance(profiles, dict) else {}).items() if isinstance(v, dict)]
     for prefix, t in tables:
         ap = t.get("approval_policy")
         sb = t.get("sandbox_mode")

@@ -76,6 +76,7 @@ class Server:
     auto: Any = None          # list of tool names, True, or None
     auto_key: str = ""
     disabled: bool = False
+    other: Dict[str, Any] = field(default_factory=dict)   # settings no rule reads (cwd, envFile, tool filters, ...)
 
 
 def _as_list(v) -> List[str]:
@@ -84,6 +85,10 @@ def _as_list(v) -> List[str]:
     if isinstance(v, str):
         return v.split()
     return []
+
+
+_READ = {"command", "args", "env", "url", "httpUrl", "serverUrl", "headers", "http_headers", "autoApprove", "alwaysAllow",
+         "auto_approve", "trust", "disabled", "enabled"}
 
 
 def servers_from(data: Any, client: str) -> List[Server]:
@@ -124,6 +129,7 @@ def servers_from(data: Any, client: str) -> List[Server]:
             if cfg.get("trust") is True:
                 s.auto, s.auto_key = True, "trust"
             s.disabled = bool(cfg.get("disabled")) or cfg.get("enabled") is False
+            s.other = {k: v for k, v in cfg.items() if k not in _READ}
             out.append(s)
     return out
 
@@ -241,7 +247,11 @@ def check_servers(servers: List[Server], text: str, rel: str) -> List[Finding]:
                 out.append(make(R_SECRET, rel, at(hit[1][:12]), "Server \"%s\": %s passed as a command-line argument%s" % (s.name, hit[0], tag),
                                 mask(hit[1]), s.client, s.name, severity=sev_down))
         if s.url:
-            u = urlparse(s.url)
+            try:
+                u = urlparse(s.url)
+                u.hostname
+            except ValueError:      # e.g. an unclosed [ in the host: not a usable address, keep scanning
+                u = urlparse("")
             if u.scheme == "http" and not _is_local(u.hostname or ""):
                 out.append(make(R_HTTP, rel, at(s.url[:40]), "Server \"%s\" connects to %s over HTTP%s" % (s.name, u.hostname, tag),
                                 s.url, s.client, s.name, severity=sev_down))

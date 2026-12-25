@@ -24,6 +24,9 @@ def text(res: ScanResult, color: bool = False) -> str:
              "Files checked: %d (%s)   MCP servers: %d   Suppressed by baseline: %d" % (res.files_scanned, kinds, res.servers, res.suppressed),
              "Findings: %d  (critical %d, high %d, medium %d, low %d)   Verdict: %s" % (
                  len(res.findings), c["critical"], c["high"], c["medium"], c["low"], res.verdict()), ""]
+    if res.lock:
+        changes = sum(1 for f in res.findings if f.category == "drift")
+        lines.insert(3, "Compared with lock: %s (%s)" % (res.lock, "%d change(s)" % changes if changes else "no changes"))
     for f in res.findings:
         tag = "[%s]" % f.severity.upper()
         if color:
@@ -47,7 +50,7 @@ def to_json(res: ScanResult) -> str:
         "tool": "agentcrypt", "version": __version__, "root": res.root,
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files_scanned": res.files_scanned, "by_kind": res.by_kind, "mcp_servers": res.servers,
-        "suppressed": res.suppressed, "parse_errors": res.parse_errors,
+        "suppressed": res.suppressed, "lock": res.lock, "parse_errors": res.parse_errors,
         "counts": res.counts(), "verdict": res.verdict(),
         "findings": [f.to_dict() for f in res.findings],
         "disclaimer": DISCLAIMER,
