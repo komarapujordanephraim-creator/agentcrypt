@@ -313,7 +313,7 @@ def test_cli_rules(capsys):
 def test_module_entrypoint():
     r = subprocess.run([sys.executable, "-m", "agentcrypt", "--version"], capture_output=True, text=True,
                        cwd=os.path.join(HERE, ".."))
-    assert r.returncode == 0 and "2.1.2" in r.stdout
+    assert r.returncode == 0 and "2.2.0" in r.stdout
 
 
 # ---------------------------------------------------------------- v2.1: shell tools, script joiners
