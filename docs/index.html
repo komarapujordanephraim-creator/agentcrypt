@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AgentCrypt: AI-agent &amp; MCP security scanner</title>
 <meta name="description" content="Open-source, offline scanner for AI-agent and MCP configurations. Finds secrets, unpinned servers, bypassed approvals, hidden instructions and tool poisoning in Claude Code, Cursor, VS Code, Gemini and Codex setups.">
-<meta property="og:title" content="AgentCrypt 2.0: your agent's config is an attack path">
-<meta property="og:description" content="24 rules for MCP servers, agent permissions, instruction files and tool poisoning. Offline, zero dependencies, SARIF and HTML reports.">
+<meta property="og:title" content="AgentCrypt 2.2: your agent's config is an attack path">
+<meta property="og:description" content="31 rules for MCP servers, agent permissions, instruction files, tool poisoning and unreviewed changes. Offline, zero dependencies, SARIF and HTML reports.">
 <meta property="og:image" content="https://komarapujordanephraim-creator.github.io/agentcrypt/report-preview.png">
 <meta property="og:url" content="https://komarapujordanephraim-creator.github.io/agentcrypt/">
 <meta name="twitter:card" content="summary_large_image">
@@ -66,7 +66,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mut);fon
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
 </style></head><body>
 <header><div class="wrap">
-  <a class="logo" href="#top"><i></i>AgentCrypt <span style="font:600 11px var(--m);color:var(--mut);letter-spacing:.14em">2.0</span></a>
+  <a class="logo" href="#top"><i></i>AgentCrypt <span style="font:600 11px var(--m);color:var(--mut);letter-spacing:.14em">2.2</span></a>
   <nav><a class="hide" href="#checks">What it checks</a><a class="hide" href="#report">Report</a><a class="hide" href="#install">Install</a><a class="hide" href="case-study-stegverse.html">Case study</a>
   <a class="btn" style="padding:8px 14px" href="https://github.com/komarapujordanephraim-creator/agentcrypt">GitHub</a></nav>
 </div></header>
@@ -108,7 +108,7 @@ Verdict: Action needed
 </div></section>
 
 <section id="checks" class="reveal"><div class="wrap">
-  <div class="eb">24 rules · 4 groups</div>
+  <div class="eb">31 rules · 5 groups</div>
   <h2>What it <span class="gr">checks.</span></h2>
   <p class="lead">Each rule maps to the OWASP Top 10 for LLM Applications 2025 and comes with a plain-English reason and fix.</p>
   <div class="grid2" style="margin-top:22px">
@@ -138,6 +138,29 @@ Verdict: Action needed
   </div>
 </div></section>
 
+<section id="lock" class="reveal"><div class="wrap">
+  <div class="eb">New in 2.2</div>
+  <h2>Reviewed once. <span class="gr">Still the same today?</span></h2>
+  <p class="lead">A pinned package can move to another pinned version, and one https address can be swapped for another. Neither looks risky. Record the setup you reviewed, and AgentCrypt reports what changed after that.</p>
+  <div class="grid2" style="margin-top:22px">
+    <div class="card"><h3>Lock, then compare</h3>
+<pre class="b">agentcrypt lock .
+agentcrypt scan . --lock agentcrypt.lock.json
+
+[HIGH] AC502 MCP server command or URL
+       changed since the lock  .mcp.json:4
+  Server "files" was: npx -y fs-mcp@1.4.2 ./docs
+  &gt; now: npx -y fs-mcp@1.5.0 ./docs</pre></div>
+    <div class="card"><h3>What it reports</h3><ul class="r">
+      <li><code>AC501</code>MCP server added<span class="sev h">HIGH</span></li>
+      <li><code>AC502</code>Command, arguments or URL changed<span class="sev h">HIGH</span></li>
+      <li><code>AC504</code>Approval or permission changed<span class="sev h">HIGH</span></li>
+      <li><code>AC506</code>A locked file could not be read<span class="sev h">HIGH</span></li>
+      <li><code>AC503</code>Environment, headers or settings changed<span class="sev m">MED</span></li></ul>
+      <p style="margin-top:14px">Values that look like secrets are left out of the lock file. It compares configuration, so it does not notice when the code behind a URL or package changes.</p></div>
+  </div>
+</div></section>
+
 <section id="report" class="reveal"><div class="wrap">
   <div class="eb">Reports your team can use</div>
   <h2>Terminal, CI, or a report <span class="gr">your manager can read.</span></h2>
@@ -151,7 +174,7 @@ Verdict: Action needed
   <h2>Small, tested, <span class="gr">and honest about limits.</span></h2>
   <div class="grid3" style="margin-top:22px">
     <div class="card"><div class="stat cy">0</div><p>dependencies. Python standard library only, so nothing can sneak in through a package.</p></div>
-    <div class="card"><div class="stat vi">59</div><p>automated tests, run in CI on every change.</p></div>
+    <div class="card"><div class="stat vi">105</div><p>automated tests, run in CI on every change.</p></div>
     <div class="card"><div class="stat li">0</div><p>network calls. Files are read, never executed, symlinks never followed.</p></div>
   </div>
   <div class="grid2" style="margin-top:16px">
@@ -173,7 +196,7 @@ agentcrypt scan . --html report.html
 agentcrypt scan . --format sarif -o agentcrypt.sarif</pre></div>
     <div class="card"><h3>GitHub Actions</h3>
 <pre class="b">- uses: actions/checkout@v4
-- uses: komarapujordanephraim-creator/agentcrypt@v2.1.2
+- uses: komarapujordanephraim-creator/agentcrypt@v2.2.0
   with:
     fail-on: high
 - uses: github/codeql-action/upload-sarif@v3
@@ -195,7 +218,7 @@ agentcrypt scan . --format sarif -o agentcrypt.sarif</pre></div>
 </main>
 
 <footer><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-  <span>AgentCrypt 2.0 · built by Komarapu Jordan Ephraim · MIT licence</span>
+  <span>AgentCrypt 2.2 · built by Komarapu Jordan Ephraim · MIT licence</span>
   <span><a href="https://github.com/komarapujordanephraim-creator/agentcrypt">GitHub</a> · <a href="https://komarapujordanephraim-creator.github.io/quantumshield-command/">QuantumShield Command Center</a></span>
 </div></footer>
 <script>
